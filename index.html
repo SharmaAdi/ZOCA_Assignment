@@ -1,0 +1,1775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Instant Glow Score · AI Beauty Quiz</title>
+<style>
+/* ═══════════════════════════════════════════════
+   UNIVERSAL FONTS — work on ALL devices / OS
+   Uses only system-safe web-safe stacks
+   ═══════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=DM+Sans:wght@400;500;600&display=swap');
+
+:root {
+  /* Font stacks — primary = Google (loaded above), fallback = 100% universal */
+  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --sans:  'DM Sans', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  /* Palette */
+  --rose:  #E8B4B8;
+  --gold:  #C9A96E;
+  --blush: #FDF8F6;
+  --warm:  #5A3E3E;
+  --muted: #A08C8C;
+  --soft:  #EDD9D9;
+}
+
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; }
+
+body {
+  background: var(--blush);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /* Prevent iOS font size zoom */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  background-image:
+    radial-gradient(ellipse at 20% 0%, rgba(232,180,184,.22) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 100%, rgba(201,169,110,.16) 0%, transparent 60%);
+}
+
+.card {
+  width: 100%; max-width: 480px;
+  background: #fff;
+  border-radius: 28px;
+  padding: 40px 32px;
+  box-shadow: 0 4px 40px rgba(160,100,100,.09), 0 1px 4px rgba(0,0,0,.04);
+}
+@media(max-width:480px){ .card { padding: 28px 20px; border-radius: 22px; } }
+
+/* Transition */
+.fade { transition: opacity .35s ease, transform .35s ease; }
+.in   { opacity: 1;  transform: translateY(0); }
+.out  { opacity: 0;  transform: translateY(14px); }
+
+/* ── Buttons ── */
+.btn {
+  width: 100%; padding: 15px 24px;
+  border: none; border-radius: 100px;
+  font-family: var(--sans); font-size: 16px; font-weight: 600;
+  cursor: pointer; transition: transform .18s, box-shadow .18s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn-grad {
+  background: linear-gradient(135deg, var(--rose), var(--gold));
+  color: #fff;
+  box-shadow: 0 4px 20px rgba(201,169,110,.35);
+}
+.btn-grad:hover  { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(201,169,110,.45); }
+.btn-grad:active { transform: translateY(0); }
+.btn-wa {
+  background: linear-gradient(135deg,#25D366,#128C7E);
+  color: #fff; display: flex; align-items: center; justify-content: center; gap: 10px;
+  text-decoration: none; box-shadow: 0 4px 20px rgba(37,211,102,.3);
+}
+.btn-wa:hover { transform: translateY(-2px); }
+.btn-outline {
+  background: none; border: 1.5px solid var(--soft); color: var(--muted);
+  border-radius: 100px; padding: 10px 20px;
+  font-family: var(--sans); font-size: 14px; cursor: pointer;
+}
+
+/* ── Option cards ── */
+.opt {
+  width: 100%; padding: 14px 18px;
+  background: var(--blush); border: 1.5px solid var(--soft);
+  border-radius: 16px; font-family: var(--sans); font-size: 15px; color: var(--warm);
+  cursor: pointer; text-align: left; transition: all .18s;
+  display: flex; align-items: center; gap: 12px;
+  -webkit-tap-highlight-color: transparent;
+}
+.opt:hover  { border-color: var(--gold); background: #FFF8F0; transform: translateX(4px); }
+.opt.sel    { border-color: var(--gold); background: linear-gradient(135deg,#FFF3E6,#FFF8F5); box-shadow: 0 2px 12px rgba(201,169,110,.2); transform: translateX(4px); }
+
+/* ── Input ── */
+.inp {
+  width: 100%; padding: 14px 18px;
+  border: 1.5px solid var(--soft); border-radius: 14px;
+  font-family: var(--sans); font-size: 16px; /* ≥16px prevents iOS zoom */
+  color: var(--warm); background: var(--blush); outline: none;
+  transition: border-color .18s;
+  -webkit-appearance: none; appearance: none;
+}
+.inp:focus       { border-color: var(--gold); background: #FFFBF7; }
+.inp::placeholder { color: #C4AAAA; }
+
+/* ── Progress ── */
+.prog-bar  { height: 6px; background: #F0E8E8; border-radius: 100px; overflow: hidden; margin-top: 8px; }
+.prog-fill { height: 100%; background: linear-gradient(90deg,var(--rose),var(--gold)); border-radius: 100px; transition: width .5s cubic-bezier(.4,0,.2,1); }
+
+/* ── Animations ── */
+@keyframes popIn    { from{transform:scale(.5);opacity:0} to{transform:scale(1);opacity:1} }
+@keyframes pulse    { 0%,100%{opacity:.15;transform:scale(1)} 50%{opacity:.3;transform:scale(1.06)} }
+@keyframes bounce   { 0%,80%,100%{transform:scale(.7);opacity:.4} 40%{transform:scale(1.2);opacity:1} }
+@keyframes glowP    { 0%,100%{opacity:.8} 50%{opacity:1} }
+@keyframes shimmer  { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+@keyframes slideUp  { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+@keyframes rankPop  { 0%{transform:scale(0) rotate(-10deg)} 70%{transform:scale(1.15) rotate(2deg)} 100%{transform:scale(1) rotate(0)} }
+@keyframes confetti { 0%{transform:translateY(0) rotate(0);opacity:1} 100%{transform:translateY(120px) rotate(720deg);opacity:0} }
+@keyframes viralPulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.04)} }
+@keyframes streakGlow { 0%,100%{box-shadow:0 0 0 0 rgba(201,169,110,0)} 50%{box-shadow:0 0 20px 4px rgba(201,169,110,.4)} }
+@keyframes typeIn   { from{opacity:0} to{opacity:1} }
+@keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+@keyframes aiThinking { 0%{transform:scale(.8);opacity:.4} 50%{transform:scale(1.2);opacity:1} 100%{transform:scale(.8);opacity:.4} }
+
+.score-ring  { animation: popIn .6s cubic-bezier(.34,1.56,.64,1) both; }
+.pulse-ring  { animation: pulse 2s ease-in-out infinite; }
+.dot { width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--rose),var(--gold));animation:bounce 1.2s ease-in-out infinite; }
+.dot:nth-child(2) { animation-delay:.2s; }
+.dot:nth-child(3) { animation-delay:.4s; }
+
+/* ── Selfie ── */
+.selfie-section { border:2px dashed var(--soft);border-radius:20px;padding:20px;text-align:center;cursor:pointer;transition:border-color .2s; }
+.selfie-section:hover { border-color:var(--gold); }
+#selfie-canvas  { border-radius:16px;max-width:100%; }
+.tone-swatch    { width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15);display:inline-block; }
+
+/* ── Discount ── */
+.disc-badge {
+  background:linear-gradient(135deg,#FF6B6B,#FF8E53);color:#fff;
+  border-radius:16px;padding:16px;margin:16px 0;position:relative;overflow:hidden;
+}
+.disc-badge::before {
+  content:'';position:absolute;top:-50%;left:-50%;width:200%;height:200%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.15),transparent);
+  animation:shimmer 2.5s infinite;
+}
+.disc-tag { background:rgba(255,255,255,.25);border-radius:100px;padding:3px 10px;font-size:11px;font-weight:700;letter-spacing:.1em;display:inline-block;margin-bottom:8px; }
+
+/* ── Suggestion ── */
+.sug-card { background:linear-gradient(135deg,#FFF8F0,#FFF3F3);border:1px solid rgba(201,169,110,.2);border-radius:20px;padding:20px;margin:16px 0; }
+.divider  { height:1px;background:linear-gradient(90deg,transparent,#EDD9D9,transparent);margin:20px 0; }
+.tag-pill { display:inline-block;padding:3px 10px;border-radius:100px;font-size:11px;font-weight:600;letter-spacing:.06em; }
+.typewriter-wrap { font-family:var(--sans);font-size:14px;color:#6B4E4E;line-height:1.7;min-height:80px;text-align:left; }
+.cursor { display:inline-block;width:2px;height:1em;background:var(--gold);margin-left:2px;animation:cursorBlink .8s infinite; }
+
+/* ══════════════════════════════════════════
+   REAL-TIME PERSONALIZATION ENGINE PANEL
+   ══════════════════════════════════════════ */
+.engine-panel {
+  background: linear-gradient(135deg,#FEFAF8,#FFF4F0);
+  border: 1.5px solid rgba(201,169,110,.3);
+  border-radius: 14px; padding: 12px 16px; margin-bottom: 16px;
+  animation: fadeInUp .4s ease both;
+}
+.engine-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+}
+.engine-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: linear-gradient(135deg,var(--rose),var(--gold));
+  animation: aiThinking .9s ease-in-out infinite;
+}
+.engine-dot:nth-child(2) { animation-delay: .2s; }
+.engine-dot:nth-child(3) { animation-delay: .4s; }
+.engine-label { font-size: 10px; font-weight: 700; color: var(--gold); letter-spacing: .1em; }
+.engine-insight {
+  font-size: 13px; color: #7A5A3A; line-height: 1.55;
+  font-style: italic; font-family: var(--serif);
+}
+.engine-reason-tag {
+  display: inline-block; background: rgba(201,169,110,.12);
+  color: var(--gold); font-size: 10px; font-weight: 700;
+  padding: 2px 8px; border-radius: 100px; margin-bottom: 4px;
+  letter-spacing: .06em;
+}
+
+/* Persona pill */
+.persona-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(201,169,110,.12); border-radius: 100px;
+  padding: 5px 12px; font-size: 12px; color: var(--gold); font-weight: 600;
+  margin-bottom: 14px; animation: fadeInUp .5s ease both;
+}
+
+/* AI thinking spinner between questions */
+.ai-thinking {
+  display: flex; align-items: center; gap: 8px;
+  background: linear-gradient(135deg,#FFF8F0,#FFF0F8);
+  border: 1px solid rgba(201,169,110,.25);
+  border-radius: 12px; padding: 10px 14px; margin-bottom: 16px;
+  font-size: 12px; color: var(--gold); font-weight: 600;
+  animation: fadeInUp .4s ease both;
+}
+.ai-thinking-dot { width:6px;height:6px;border-radius:50%;background:var(--gold);animation:bounce .9s ease-in-out infinite; }
+.ai-thinking-dot:nth-child(2) { animation-delay:.15s; }
+.ai-thinking-dot:nth-child(3) { animation-delay:.3s; }
+
+/* ── Leaderboard ── */
+.leaderboard-wrap { margin-top: 20px; }
+.lb-row {
+  display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:14px;margin-bottom:8px;
+  background:var(--blush);border:1px solid var(--soft);
+  animation:fadeInUp .4s ease both;transition:transform .18s;
+}
+.lb-row:hover { transform:translateX(4px); }
+.lb-row.me    { background:linear-gradient(135deg,#FFF3E6,#FFF0F5);border-color:rgba(201,169,110,.4);animation:streakGlow 2s ease-in-out infinite; }
+.lb-rank   { font-family:var(--serif);font-size:18px;font-weight:500;color:var(--gold);min-width:28px;text-align:center; }
+.lb-avatar { width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.1); }
+.lb-name   { flex:1;font-size:14px;font-weight:600;color:var(--warm); }
+.lb-city   { font-size:11px;color:var(--muted); }
+.lb-score  { font-family:var(--serif);font-size:16px;font-weight:500;color:var(--gold); }
+.lb-bar-wrap { height:4px;background:#F0E8E8;border-radius:100px;margin-top:4px;overflow:hidden; }
+.lb-bar { height:100%;background:linear-gradient(90deg,var(--rose),var(--gold));border-radius:100px;transition:width 1s cubic-bezier(.4,0,.2,1); }
+
+/* ── Share Card ── */
+.share-card {
+  background:linear-gradient(135deg,#FFF0F5,#FFF8F0);
+  border:1.5px solid rgba(232,180,184,.5);
+  border-radius:20px;padding:20px;margin:16px 0;text-align:center;
+  animation:viralPulse 3s ease-in-out infinite;
+}
+.share-btns { display:flex;gap:10px;margin-top:14px;flex-wrap:wrap; }
+.share-btn {
+  flex:1;min-width:100px;padding:11px 16px;border:none;border-radius:100px;
+  font-family:var(--sans);font-size:13px;font-weight:600;cursor:pointer;
+  transition:transform .18s,box-shadow .18s;display:flex;align-items:center;justify-content:center;gap:6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.share-btn:hover { transform:translateY(-2px); }
+.share-wa   { background:linear-gradient(135deg,#25D366,#128C7E);color:#fff;box-shadow:0 3px 12px rgba(37,211,102,.3); }
+.share-copy { background:#fff;border:1.5px solid var(--soft);color:var(--warm); }
+.share-ig   { background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff; }
+
+/* Confetti */
+.confetti-piece { position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;animation:confetti 1.2s ease-out forwards;z-index:9999; }
+
+/* Score preview */
+#share-preview {
+  background:linear-gradient(135deg,#FDF0F5,#FFF8F0);border-radius:16px;
+  padding:20px;margin:12px 0;border:1px solid rgba(232,180,184,.4);
+}
+.rank-badge {
+  display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;
+  font-size:13px;font-weight:700;margin-bottom:12px;
+  animation:rankPop .6s cubic-bezier(.34,1.56,.64,1) .5s both;
+}
+
+/* Stream text effect */
+.stream-char { animation: typeIn .05s ease both; }
+
+/* Conversation thread (shows AI dialogue history) */
+.conversation-history {
+  background: linear-gradient(135deg,#FAFAF8,#FFF8F6);
+  border: 1px solid rgba(201,169,110,.2);
+  border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
+  max-height: 120px; overflow-y: auto;
+}
+.conv-bubble {
+  display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px;
+  animation: fadeInUp .3s ease both;
+  font-size: 12px; line-height: 1.5;
+}
+.conv-bubble:last-child { margin-bottom: 0; }
+.conv-ai   { color: #7A5A3A; font-style: italic; font-family: var(--serif); }
+.conv-you  { color: var(--warm); font-weight: 600; }
+.conv-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+</style>
+</head>
+<body>
+<div class="app">
+<div class="card fade in" id="card">
+
+<!-- ═══════════ LANDING ═══════════ -->
+<div id="s-landing" style="text-align:center">
+  <div style="font-size:54px;margin-bottom:14px">✨</div>
+  <h1 style="font-family:var(--serif);font-size:clamp(26px,6vw,34px);font-weight:400;color:#3D2B2B;line-height:1.25;margin-bottom:10px">
+    Find Your<br><em style="font-style:italic;color:var(--gold)">AI Glow Score</em><br>in 30 Seconds
+  </h1>
+  <p style="font-size:15px;color:var(--muted);line-height:1.6;margin:0 auto 16px;max-width:320px">
+    Our AI listens to every answer and crafts the <em>next</em> question just for you — like a real beauty consultant.
+  </p>
+  <div style="background:linear-gradient(135deg,#FFF0F5,#FFF8F0);border-radius:16px;padding:14px;margin-bottom:16px;border:1px solid rgba(232,180,184,.4)">
+    <p style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.08em;margin-bottom:4px">✦ WHAT MAKES THIS DIFFERENT</p>
+    <p style="font-size:13px;color:var(--warm);line-height:1.5">📸 Selfie skin scan &nbsp;·&nbsp; 🤖 Next question adapts to your last answer &nbsp;·&nbsp; 🏆 Live leaderboard &nbsp;·&nbsp; 🔁 Challenge friends</p>
+  </div>
+  <div id="landing-lb" style="margin-bottom:20px"></div>
+  <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:24px">
+    <span class="tag-pill" style="background:#FFF0F0;color:var(--gold)">✓ AI-adaptive quiz</span>
+    <span class="tag-pill" style="background:#FFF0F0;color:var(--gold)">✓ Exclusive discount</span>
+    <span class="tag-pill" style="background:#FFF0F0;color:var(--gold)">✓ Viral share card</span>
+  </div>
+  <button class="btn btn-grad" onclick="startApp()">Start Now →</button>
+  <p style="font-size:12px;color:#C4AAAA;margin-top:14px">Free · No account · Under 60 seconds</p>
+</div>
+
+<!-- ═══════════ SELFIE ═══════════ -->
+<div id="s-selfie" style="display:none;text-align:center">
+  <div style="font-size:36px;margin-bottom:10px">📸</div>
+  <h2 style="font-family:var(--serif);font-size:24px;font-weight:400;color:#3D2B2B;margin-bottom:6px">Skin Tone Selfie Scan</h2>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:18px;line-height:1.5">Let your camera detect your skin tone — our AI uses this to personalise every question for you.</p>
+  <div class="selfie-section" id="selfie-drop" onclick="openCamera()">
+    <div id="selfie-placeholder">
+      <div style="font-size:40px;margin-bottom:8px">🤳</div>
+      <p style="font-size:14px;color:var(--muted)">Tap to take a selfie or upload a photo</p>
+      <p style="font-size:12px;color:#C4AAAA;margin-top:4px">Works on mobile &amp; desktop</p>
+    </div>
+    <canvas id="selfie-canvas" style="display:none"></canvas>
+    <input type="file" id="file-inp" accept="image/*" capture="user" style="display:none" onchange="handlePhoto(this)">
+  </div>
+  <div id="tone-result" style="display:none;margin:16px 0">
+    <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Detected skin tone:</p>
+    <div style="display:flex;align-items:center;gap:10px;justify-content:center">
+      <div class="tone-swatch" id="tone-swatch"></div>
+      <span id="tone-label" style="font-size:14px;font-weight:600;color:var(--warm)"></span>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px">
+    <button class="btn btn-grad" id="selfie-next" onclick="proceedToQuiz()" style="display:none">Analyse My Skin →</button>
+    <button class="btn-outline btn" onclick="proceedToQuiz()" style="margin-top:4px">Skip — use text quiz instead</button>
+  </div>
+</div>
+
+<!-- ═══════════ LOADING QUESTIONS ═══════════ -->
+<div id="s-loadq" style="display:none;text-align:center;padding:40px 0">
+  <div style="font-size:48px;margin-bottom:20px;animation:glowP 1.5s ease-in-out infinite">🤖</div>
+  <h3 style="font-family:var(--serif);font-size:24px;font-weight:400;color:#3D2B2B;margin-bottom:8px">AI is crafting your questions…</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:28px">Personalising based on your skin profile</p>
+  <div style="display:flex;gap:8px;justify-content:center"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- ═══════════ LOADING NEXT Q (adaptive) ═══════════ -->
+<div id="s-loadnext" style="display:none;text-align:center;padding:30px 0">
+  <div style="font-size:38px;margin-bottom:14px;animation:glowP 1s ease-in-out infinite">🧠</div>
+  <h3 style="font-family:var(--serif);font-size:20px;font-weight:400;color:#3D2B2B;margin-bottom:6px">AI is adapting…</h3>
+  <p id="adapting-msg" style="font-size:13px;color:var(--muted);margin-bottom:20px">Tailoring next question based on your answer</p>
+  <div style="display:flex;gap:8px;justify-content:center"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- ═══════════ QUIZ ═══════════ -->
+<div id="s-quiz" style="display:none">
+
+  <!-- REAL-TIME PERSONALIZATION ENGINE PANEL -->
+  <div id="engine-panel" class="engine-panel" style="display:none">
+    <div class="engine-header">
+      <div class="engine-dot"></div><div class="engine-dot"></div><div class="engine-dot"></div>
+      <span class="engine-label">🤖 AI PERSONALIZATION ENGINE · LIVE</span>
+    </div>
+    <div id="engine-reason" class="engine-reason-tag" style="display:none"></div>
+    <div id="engine-insight" class="engine-insight"></div>
+  </div>
+
+  <!-- Conversation history thread -->
+  <div id="conv-history" class="conversation-history" style="display:none"></div>
+
+  <!-- Persona pill -->
+  <div id="persona-pill" class="persona-pill" style="display:none">
+    <span>🎯</span><span id="persona-text"></span>
+  </div>
+
+  <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+    <span id="q-label" style="font-size:12px;color:var(--muted);letter-spacing:.08em"></span>
+    <span id="q-pct" style="font-size:12px;color:var(--gold);font-weight:600"></span>
+  </div>
+  <div class="prog-bar"><div class="prog-fill" id="prog" style="width:0%"></div></div>
+
+  <div id="q-emoji" style="font-size:32px;margin:22px 0 8px"></div>
+  <h2 id="q-text" style="font-family:var(--serif);font-size:clamp(19px,5vw,25px);font-weight:400;color:#3D2B2B;margin-bottom:20px;line-height:1.35"></h2>
+  <div id="q-opts" style="display:flex;flex-direction:column;gap:10px"></div>
+</div>
+
+<!-- ═══════════ GATE ═══════════ -->
+<div id="s-gate" style="display:none">
+  <div style="background:linear-gradient(135deg,#FFF3E6,#FFF0F5);border-radius:20px;padding:24px;text-align:center;margin-bottom:24px;position:relative;overflow:hidden">
+    <div style="filter:blur(7px);user-select:none;pointer-events:none">
+      <div style="font-family:var(--serif);font-size:52px;font-weight:500;color:var(--gold)">78</div>
+      <div style="font-size:14px;color:var(--muted)">/100 AI Glow Score</div>
+    </div>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px">
+      <span style="font-size:26px">🔒</span>
+      <p style="font-size:13px;font-weight:600;color:#5A3E3E">Your personalised result is ready!</p>
+    </div>
+  </div>
+  <h2 style="font-family:var(--serif);font-size:24px;font-weight:400;color:#3D2B2B;margin-bottom:6px">Unlock your Glow Score</h2>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:20px;line-height:1.5">Plus get your exclusive discount code &amp; leaderboard rank.</p>
+  <div style="display:flex;flex-direction:column;gap:12px;margin-bottom:18px">
+    <div>
+      <label style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;display:block;margin-bottom:6px">YOUR NAME</label>
+      <input class="inp" id="g-name" type="text" placeholder="e.g. Priya Sharma" autocomplete="name">
+    </div>
+    <div>
+      <label style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.06em;display:block;margin-bottom:6px">PHONE OR EMAIL</label>
+      <input class="inp" id="g-contact" type="text" placeholder="e.g. 9876543210 or priya@email.com" autocomplete="tel email">
+    </div>
+    <p id="g-err" style="font-size:13px;color:#E07A5F;font-weight:500;display:none"></p>
+  </div>
+  <button class="btn btn-grad" onclick="unlockResult()">✨ Unlock My Glow Score</button>
+  <p style="font-size:11px;color:#C4AAAA;text-align:center;margin-top:12px">🔒 Safe &amp; private. No spam, ever.</p>
+</div>
+
+<!-- ═══════════ LOADING RESULT ═══════════ -->
+<div id="s-loadr" style="display:none;text-align:center;padding:40px 0">
+  <div style="font-size:48px;margin-bottom:20px;animation:glowP 1.5s ease-in-out infinite">✨</div>
+  <h3 style="font-family:var(--serif);font-size:24px;font-weight:400;color:#3D2B2B;margin-bottom:8px">Generating your AI report…</h3>
+  <p style="font-size:14px;color:var(--muted);margin-bottom:28px">Crafting your suggestion, discount &amp; leaderboard rank</p>
+  <div style="display:flex;gap:8px;justify-content:center"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+</div>
+
+<!-- ═══════════ RESULT ═══════════ -->
+<div id="s-result" style="display:none;text-align:center">
+  <p id="r-hello" style="font-size:13px;color:var(--muted);margin-bottom:4px;letter-spacing:.06em;font-weight:600"></p>
+  <h2 style="font-family:var(--serif);font-size:22px;font-weight:400;color:#3D2B2B;margin-bottom:20px">Your AI Glow Score</h2>
+  <div id="rank-badge" class="rank-badge" style="background:linear-gradient(135deg,#FFF3E6,#FFE8D6)"></div>
+  <div style="position:relative;display:inline-block;margin-bottom:18px">
+    <div class="pulse-ring" id="pulse-ring" style="position:absolute;inset:-12px;border-radius:50%"></div>
+    <div class="score-ring">
+      <svg width="148" height="148" viewBox="0 0 148 148">
+        <defs>
+          <linearGradient id="sg" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#E8B4B8"/>
+            <stop offset="100%" stop-color="#C9A96E"/>
+          </linearGradient>
+        </defs>
+        <circle cx="74" cy="74" r="58" fill="none" stroke="#F0E8E8" stroke-width="10"/>
+        <circle id="score-arc" cx="74" cy="74" r="58" fill="none" stroke="url(#sg)" stroke-width="10"
+          stroke-linecap="round" transform="rotate(-90 74 74)"
+          stroke-dasharray="364.4" stroke-dashoffset="364.4"
+          style="transition:stroke-dashoffset 1.8s cubic-bezier(.4,0,.2,1)"/>
+        <text id="score-num" x="74" y="70" text-anchor="middle"
+          font-family="'Playfair Display',Georgia,'Times New Roman',serif"
+          font-size="38" font-weight="400" fill="#3D2B2B">0</text>
+        <text x="74" y="90" text-anchor="middle"
+          font-family="'DM Sans',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Arial,sans-serif"
+          font-size="13" fill="#A08C8C">/100</text>
+      </svg>
+    </div>
+    <div id="tone-indicator" style="display:none;position:absolute;bottom:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.2)"></div>
+  </div>
+  <div id="r-badge" style="display:inline-block;padding:6px 16px;border-radius:100px;font-size:13px;font-weight:600;margin-bottom:10px;letter-spacing:.04em"></div>
+  <p id="r-msg" style="font-size:14px;color:#7A6060;line-height:1.6;margin-bottom:4px;padding:0 8px"></p>
+  <div id="tone-note" style="display:none;font-size:12px;color:var(--gold);margin-bottom:12px;font-weight:500"></div>
+  <div class="divider"></div>
+  <p style="font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.08em;margin-bottom:8px">✦ AI EXPERT SUGGESTION</p>
+  <div class="sug-card" style="text-align:left">
+    <div id="sug-icon" style="font-size:26px;margin-bottom:8px"></div>
+    <h3 id="sug-title" style="font-family:var(--serif);font-size:20px;font-weight:500;color:#3D2B2B;margin-bottom:8px"></h3>
+    <div id="sug-text" class="typewriter-wrap"></div>
+  </div>
+  <div class="disc-badge">
+    <span class="disc-tag">🎁 EXCLUSIVE OFFER</span>
+    <div id="disc-title" style="font-family:var(--serif);font-size:22px;font-weight:500;margin-bottom:4px"></div>
+    <div id="disc-desc" style="font-size:13px;opacity:.9;margin-bottom:10px;line-height:1.5"></div>
+    <div style="background:rgba(255,255,255,.2);border-radius:10px;padding:8px 14px;display:inline-block">
+      <span style="font-size:11px;letter-spacing:.1em;opacity:.9">USE CODE</span><br>
+      <span id="disc-code" style="font-family:var(--sans);font-size:20px;font-weight:700;letter-spacing:.15em"></span>
+    </div>
+    <div id="disc-expiry" style="font-size:11px;margin-top:8px;opacity:.75"></div>
+  </div>
+  <div class="share-card">
+    <p style="font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.1em;margin-bottom:6px">🔁 CHALLENGE YOUR FRIENDS</p>
+    <p style="font-size:15px;font-weight:600;color:var(--warm);margin-bottom:4px">Can they beat your Glow Score?</p>
+    <p style="font-size:13px;color:var(--muted);line-height:1.5">Share your score and see who has the best skin in your group!</p>
+    <div id="share-preview">
+      <div style="font-size:22px;margin-bottom:4px">✨</div>
+      <div id="sp-name" style="font-family:var(--serif);font-size:18px;color:#3D2B2B;margin-bottom:2px"></div>
+      <div id="sp-score" style="font-family:var(--serif);font-size:36px;font-weight:500;color:var(--gold)"></div>
+      <div style="font-size:12px;color:var(--muted)">/100 AI Glow Score</div>
+      <div id="sp-label" style="font-size:13px;color:var(--gold);font-weight:600;margin-top:4px"></div>
+      <div id="sp-service" style="font-size:12px;color:var(--muted);margin-top:2px"></div>
+      <div style="font-size:11px;color:#C4AAAA;margin-top:8px">instantglowscore.com · Can you beat this?</div>
+    </div>
+    <div class="share-btns">
+      <button class="share-btn share-wa" onclick="shareWhatsApp()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        WhatsApp
+      </button>
+      <button class="share-btn share-copy" onclick="copyScore()">📋 Copy Score</button>
+      <button class="share-btn share-ig" onclick="shareIG()">📸 Story</button>
+    </div>
+    <p id="copy-confirm" style="font-size:12px;color:#7BAE8A;margin-top:8px;display:none;font-weight:600">✓ Copied to clipboard!</p>
+  </div>
+  <div class="leaderboard-wrap">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+      <div>
+        <p style="font-size:12px;font-weight:700;color:var(--gold);letter-spacing:.1em">🏆 GLOW LEADERBOARD</p>
+        <p style="font-size:13px;color:var(--muted)">Top glowers in your area</p>
+      </div>
+      <span id="my-rank-pill" style="background:linear-gradient(135deg,var(--rose),var(--gold));color:#fff;font-size:12px;font-weight:700;padding:4px 12px;border-radius:100px"></span>
+    </div>
+    <div id="lb-list"></div>
+    <p style="font-size:11px;color:#C4AAAA;text-align:center;margin-top:10px">Updated in real-time · Share to climb the ranks 🌟</p>
+  </div>
+  <div class="divider"></div>
+  <a href="https://wa.me/1234567890" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="margin-top:4px">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+    Chat on WhatsApp · Claim Your Offer
+  </a>
+  <button onclick="retake()" style="background:none;border:none;color:#C4AAAA;font-family:var(--sans);font-size:13px;cursor:pointer;margin-top:14px;text-decoration:underline;display:block;width:100%;text-align:center">↩ Retake quiz</button>
+</div>
+
+</div><!-- end card -->
+<p style="font-family:var(--sans);font-size:11px;color:#C4AAAA;margin-top:18px;text-align:center">Made with ✨ AI · Instant Glow Score · Privacy protected</p>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════
+const CLAUDE_API_URL = 'https://api.anthropic.com/v1/messages'; // reference only — not called directly (see PROXY_URL)
+
+let questions = [], answers = [], currentQ = 0, userName = '', userContact = '';
+let glowScore = 0, skinToneData = null, selfieUsed = false;
+let typewriterTimer = null;
+let aiInsights = [];
+let resultCache = null;
+let conversationThread = []; // ← stores the full Q&A dialogue for context
+
+const EMOJIS = ['🌿','🔍','🪞','💰','🎉','💆','🧴','🌸','💧','✨'];
+
+// ══════════════════════════════════════════════════════════
+//  CLAUDE API HELPER
+//  Sends full conversation + current prompt to Claude
+//
+//  IMPORTANT — CORS NOTE:
+//  Browsers block direct calls to api.anthropic.com from web
+//  pages (CORS policy). To use live AI, set PROXY_URL below
+//  to your own backend proxy endpoint that forwards requests
+//  to the Anthropic API with your server-side API key.
+//
+//  Example proxy (Cloudflare Worker / Vercel / Express):
+//    POST /proxy  →  forwards body to api.anthropic.com/v1/messages
+//                    with Authorization & anthropic-version headers
+//
+//  Leave PROXY_URL empty ('') to run in fallback-only mode
+//  (the quiz works fully with built-in adaptive questions).
+// ══════════════════════════════════════════════════════════
+const PROXY_URL = ''; // ← Set your backend proxy URL here, e.g. 'https://yoursite.com/proxy'
+
+async function callClaude(systemPrompt, messages) {
+  const endpoint = PROXY_URL || CLAUDE_API_URL;
+  if (!PROXY_URL) {
+    // No proxy configured — skip the network call and use fallback
+    throw new Error('No proxy configured. Using built-in adaptive questions.');
+  }
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000); // 8s timeout
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: messages
+      }),
+      signal: controller.signal
+    });
+    clearTimeout(timeout);
+    if (!res.ok) throw new Error('API error ' + res.status);
+    const data = await res.json();
+    let text = data.content?.map(c => c.text || '').join('') || '';
+    text = text.replace(/```json|```/g, '').trim();
+    // Extract JSON if wrapped in prose
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    if (jsonMatch) text = jsonMatch[0];
+    return JSON.parse(text);
+  } catch(e) {
+    clearTimeout(timeout);
+    throw e;
+  }
+}
+
+// Build conversation as interleaved assistant/user messages
+function buildConversationMessages() {
+  const msgs = [];
+  for (let i = 0; i < answers.length; i++) {
+    const q = questions[i];
+    if (q) {
+      msgs.push({ role: 'assistant', content: q.question });
+      msgs.push({ role: 'user', content: answers[i].label });
+    }
+  }
+  return msgs;
+}
+
+// ══════════════════════════════════════════════════════════
+//  LEADERBOARD DATA
+// ══════════════════════════════════════════════════════════
+const CITY_NAMES = ['Mumbai','Delhi','Bangalore','Jaipur','Hyderabad','Chennai','Pune','Lucknow'];
+const AVATARS    = ['🌸','💐','🌺','🌻','🌹','🦋','🌷','✨'];
+const MOCK_NAMES = [
+  {first:'Ananya',city:'Mumbai'},{first:'Priya',city:'Delhi'},{first:'Sneha',city:'Bangalore'},
+  {first:'Kavya',city:'Jaipur'},{first:'Riya',city:'Pune'},{first:'Divya',city:'Hyderabad'},
+  {first:'Nidhi',city:'Chennai'},{first:'Shreya',city:'Lucknow'},{first:'Aisha',city:'Mumbai'},
+  {first:'Meera',city:'Delhi'}
+];
+
+function getLeaderboard() {
+  try {
+    const raw = localStorage.getItem('glow_lb_v2');
+    return raw ? JSON.parse(raw) : generateSeedLeaderboard();
+  } catch { return generateSeedLeaderboard(); }
+}
+function saveLeaderboard(lb) {
+  try { localStorage.setItem('glow_lb_v2', JSON.stringify(lb)); } catch {}
+}
+function generateSeedLeaderboard() {
+  const lb = MOCK_NAMES.slice(0,8).map((p,i) => ({
+    name: p.first + ' ' + String.fromCharCode(65+i) + '.',
+    city: p.city,
+    score: Math.floor(Math.random()*30)+60,
+    avatar: AVATARS[i % AVATARS.length],
+    ts: Date.now() - Math.random()*86400000
+  }));
+  lb.sort((a,b) => b.score-a.score);
+  saveLeaderboard(lb);
+  return lb;
+}
+function addMeToLeaderboard(name, score) {
+  const lb = getLeaderboard();
+  const firstName = name.split(' ')[0];
+  const filtered = lb.filter(e => !e.name.startsWith(firstName));
+  const lastInitial = name.split(' ')[1]?.[0] || '';
+  filtered.push({ name: firstName+(lastInitial?' '+lastInitial+'.':''), city: CITY_NAMES[Math.floor(Math.random()*CITY_NAMES.length)], score, avatar: AVATARS[Math.floor(Math.random()*AVATARS.length)], ts: Date.now(), isMe: true });
+  filtered.sort((a,b) => b.score-a.score);
+  const trimmed = filtered.slice(0,10);
+  saveLeaderboard(trimmed);
+  return trimmed;
+}
+function renderLeaderboard(lb, myScore) {
+  const myIdx = lb.findIndex(e => e.isMe);
+  const rankNum = myIdx+1;
+  document.getElementById('my-rank-pill').textContent = `You: #${rankNum} of ${lb.length}`;
+  const badgeEl = document.getElementById('rank-badge');
+  const medals = ['🥇','🥈','🥉'];
+  if (rankNum <= 3) {
+    badgeEl.textContent = `${medals[rankNum-1]} You're #${rankNum} on the leaderboard!`;
+    badgeEl.style.background = rankNum===1?'linear-gradient(135deg,#FFD700,#FFA500)':rankNum===2?'linear-gradient(135deg,#C0C0C0,#A8A8A8)':'linear-gradient(135deg,#CD7F32,#A0522D)';
+    badgeEl.style.color = '#fff';
+    setTimeout(() => launchConfetti(), 600);
+  } else {
+    badgeEl.textContent = `🏆 You're ranked #${rankNum} — share to climb higher!`;
+    badgeEl.style.background = 'linear-gradient(135deg,#FFF3E6,#FFE8D6)';
+    badgeEl.style.color = '#C9A96E';
+  }
+  const listEl = document.getElementById('lb-list');
+  listEl.innerHTML = '';
+  lb.forEach((entry, i) => {
+    const isMe = !!entry.isMe;
+    const pct = Math.round(entry.score);
+    listEl.innerHTML += `
+      <div class="lb-row ${isMe?'me':''}" style="animation-delay:${i*80}ms">
+        <div class="lb-rank">${i<3?['🥇','🥈','🥉'][i]:'#'+(i+1)}</div>
+        <div class="lb-avatar" style="background:${isMe?'linear-gradient(135deg,#E8B4B8,#C9A96E)':'#F0E8E8'}">${entry.avatar}</div>
+        <div style="flex:1;min-width:0">
+          <div class="lb-name">${entry.name}${isMe?' <span style="font-size:10px;background:var(--gold);color:#fff;padding:1px 7px;border-radius:100px;font-weight:700">YOU</span>':''}</div>
+          <div class="lb-city">${entry.city}</div>
+          <div class="lb-bar-wrap"><div class="lb-bar" style="width:0%" data-w="${pct}%"></div></div>
+        </div>
+        <div class="lb-score">${entry.score}</div>
+      </div>`;
+  });
+  setTimeout(() => { document.querySelectorAll('.lb-bar').forEach(b => b.style.width = b.dataset.w); }, 300);
+}
+function renderLandingLeaderboard() {
+  const lb = getLeaderboard().slice(0,3);
+  const el = document.getElementById('landing-lb');
+  if (!el || !lb.length) return;
+  el.innerHTML = `
+    <div style="background:var(--blush);border-radius:16px;padding:12px 16px;border:1px solid var(--soft)">
+      <p style="font-size:11px;font-weight:700;color:var(--gold);letter-spacing:.08em;margin-bottom:10px">🏆 TODAY'S TOP GLOWERS</p>
+      ${lb.map((e,i)=>`
+        <div style="display:flex;align-items:center;gap:10px;${i<2?'margin-bottom:8px':''}">
+          <span style="font-size:14px">${['🥇','🥈','🥉'][i]}</span>
+          <span style="font-size:14px">${e.avatar}</span>
+          <span style="flex:1;font-size:13px;color:var(--warm);font-weight:500">${e.name}</span>
+          <span style="font-family:var(--serif);color:var(--gold);font-weight:500">${e.score}/100</span>
+        </div>`).join('')}
+      <p style="font-size:11px;color:#C4AAAA;margin-top:10px;text-align:center">Start quiz to see where you rank →</p>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  SCREENS
+// ══════════════════════════════════════════════════════════
+function show(id) {
+  ['landing','selfie','loadq','loadnext','quiz','gate','loadr','result'].forEach(s => {
+    const el = document.getElementById('s-'+s);
+    if (el) el.style.display = 'none';
+  });
+  const card = document.getElementById('card');
+  card.classList.remove('in'); card.classList.add('out');
+  setTimeout(() => {
+    document.getElementById('s-'+id).style.display = 'block';
+    card.classList.remove('out'); card.classList.add('in');
+  }, 320);
+}
+function startApp() { show('selfie'); }
+
+// ══════════════════════════════════════════════════════════
+//  SELFIE
+// ══════════════════════════════════════════════════════════
+function openCamera() { document.getElementById('file-inp').click(); }
+function handlePhoto(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.getElementById('selfie-canvas');
+      const ctx = canvas.getContext('2d');
+      const size = 200;
+      canvas.width = size; canvas.height = size;
+      const side = Math.min(img.width,img.height);
+      const sx=(img.width-side)/2, sy=(img.height-side)/2;
+      ctx.drawImage(img,sx,sy,side,side,0,0,size,size);
+      document.getElementById('selfie-placeholder').style.display='none';
+      canvas.style.display='block';
+      detectSkinTone(ctx,size);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function detectSkinTone(ctx,size) {
+  const x=size*.3,y=size*.25,w=size*.4,h=size*.4;
+  const data = ctx.getImageData(x,y,w,h).data;
+  let r=0,g=0,b=0,count=0;
+  for (let i=0;i<data.length;i+=4) {
+    const pr=data[i],pg=data[i+1],pb=data[i+2];
+    if (pr>80&&pg>40&&pb>20&&pr>pg&&pr>pb) { r+=pr;g+=pg;b+=pb;count++; }
+  }
+  if (count<100) {
+    r=g=b=0;count=0;
+    for(let i=0;i<data.length;i+=4){r+=data[i];g+=data[i+1];b+=data[i+2];count++;}
+  }
+  r=Math.round(r/count);g=Math.round(g/count);b=Math.round(b/count);
+  skinToneData={r,g,b};
+  const hex='#'+[r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
+  document.getElementById('tone-swatch').style.background=hex;
+  document.getElementById('tone-label').textContent=getToneLabel(r,g,b);
+  document.getElementById('tone-result').style.display='block';
+  document.getElementById('selfie-next').style.display='block';
+  selfieUsed=true;
+}
+function getToneLabel(r,g,b) {
+  const br=(r*299+g*587+b*114)/1000;
+  if(br>200) return 'Fair / Porcelain';
+  if(br>170) return 'Light / Ivory';
+  if(br>140) return 'Medium / Beige';
+  if(br>110) return 'Tan / Wheatish';
+  if(br>80)  return 'Brown / Caramel';
+  return 'Deep / Espresso';
+}
+
+// ══════════════════════════════════════════════════════════
+//  PERSONALIZATION ENGINE — ARCHITECTURE
+//
+//  • NO pre-loading of all 5 questions at once
+//  • Q1 is always fixed (skin type — needed as base context)
+//  • Q2–Q5 are each generated ONE AT A TIME after the
+//    previous answer, with the full conversation as context
+//  • Claude is given a strict topic-tracking list so it
+//    NEVER repeats a topic it already covered
+//  • Fallback is a decision-tree that branches on answers,
+//    also guaranteed unique and contextual
+// ══════════════════════════════════════════════════════════
+
+const TOTAL_QUESTIONS = 5;
+
+// Fixed Q1 — always the skin-type anchor question
+const Q1_FIXED = {
+  question: "How does your skin feel most of the day?",
+  emoji: "🌿",
+  options: [
+    { label: "Tight, dry & flaky",        value: "dry",     weight: 7,  tags: ["dry"] },
+    { label: "Oily & shiny by afternoon", value: "oily",    weight: 9,  tags: ["oily"] },
+    { label: "Balanced — neither extreme",value: "normal",  weight: 20, tags: ["normal"] },
+    { label: "Oily T-zone, dry cheeks",   value: "combo",   weight: 14, tags: ["combo"] },
+    { label: "Reactive & easily irritated",value:"sensitive",weight:11, tags: ["sensitive"] }
+  ]
+};
+
+// Fallback decision tree — branches based on running answer tags
+// Each node: { condition: fn(tags) => bool, question, emoji, options }
+const FALLBACK_TREE = [
+  // Q2 branches
+  {
+    id: 'concern_oily',
+    forQ: 2,
+    condition: tags => tags.has('oily') || tags.has('combo'),
+    question: "What bothers you most about your skin?",
+    emoji: "🔍",
+    options: [
+      { label: "Acne & constant breakouts", value: "acne",   weight: 7,  tags: ["acne"] },
+      { label: "Large pores & blackheads",  value: "pores",  weight: 10, tags: ["pores"] },
+      { label: "Dull & uneven skin tone",   value: "dull",   weight: 13, tags: ["dull"] },
+      { label: "Excess shine throughout",   value: "shine",  weight: 9,  tags: ["shine"] }
+    ]
+  },
+  {
+    id: 'concern_dry',
+    forQ: 2,
+    condition: tags => tags.has('dry') || tags.has('sensitive'),
+    question: "What is your biggest skin struggle?",
+    emoji: "🔍",
+    options: [
+      { label: "Flakiness & rough patches",  value: "flaky",  weight: 8,  tags: ["flaky"] },
+      { label: "Redness & irritation",       value: "red",    weight: 9,  tags: ["red"] },
+      { label: "Dullness & dark spots",      value: "spots",  weight: 11, tags: ["spots"] },
+      { label: "Tightness after washing",    value: "tight",  weight: 7,  tags: ["tight"] }
+    ]
+  },
+  {
+    id: 'concern_normal',
+    forQ: 2,
+    condition: () => true, // default Q2
+    question: "What's your top skin goal right now?",
+    emoji: "🔍",
+    options: [
+      { label: "Brighter, more even tone",  value: "bright", weight: 15, tags: ["bright"] },
+      { label: "Anti-aging & firmness",     value: "aging",  weight: 12, tags: ["aging"] },
+      { label: "Hydration & glow",          value: "hydra",  weight: 17, tags: ["hydra"] },
+      { label: "Clear, blemish-free skin",  value: "clear",  weight: 13, tags: ["clear"] }
+    ]
+  },
+  // Q3 branches
+  {
+    id: 'routine_acne',
+    forQ: 3,
+    condition: tags => tags.has('acne') || tags.has('pores') || tags.has('shine'),
+    question: "How often do you cleanse your face?",
+    emoji: "🧴",
+    options: [
+      { label: "Once a day or less",         value: "once",  weight: 8,  tags: ["low_routine"] },
+      { label: "Twice daily — morning & night",value:"twice",weight: 18, tags: ["good_routine"] },
+      { label: "Only when it feels oily",    value: "occ",   weight: 6,  tags: ["low_routine"] },
+      { label: "Three times or more",        value: "over",  weight: 10, tags: [] }
+    ]
+  },
+  {
+    id: 'routine_dry',
+    forQ: 3,
+    condition: tags => tags.has('dry') || tags.has('flaky') || tags.has('tight'),
+    question: "How many glasses of water do you drink daily?",
+    emoji: "💧",
+    options: [
+      { label: "Fewer than 4 glasses",  value: "low",  weight: 5,  tags: ["low_water"] },
+      { label: "4–6 glasses",           value: "med",  weight: 12, tags: [] },
+      { label: "6–8 glasses",           value: "good", weight: 19, tags: ["good_water"] },
+      { label: "8+ glasses",            value: "high", weight: 24, tags: ["good_water"] }
+    ]
+  },
+  {
+    id: 'routine_general',
+    forQ: 3,
+    condition: () => true, // default Q3
+    question: "How consistent is your nighttime skincare?",
+    emoji: "🌙",
+    options: [
+      { label: "I often skip it entirely",      value: "skip",  weight: 5,  tags: ["low_routine"] },
+      { label: "2–3 nights a week",             value: "some",  weight: 12, tags: [] },
+      { label: "Almost every night",            value: "often", weight: 20, tags: ["good_routine"] },
+      { label: "Every night without fail",      value: "always",weight: 25, tags: ["good_routine"] }
+    ]
+  },
+  // Q4 branches
+  {
+    id: 'diet_acne',
+    forQ: 4,
+    condition: tags => tags.has('acne') || tags.has('oily'),
+    question: "How does your diet look most days?",
+    emoji: "🥗",
+    options: [
+      { label: "Lots of fried & spicy food",   value: "fried",  weight: 6,  tags: ["poor_diet"] },
+      { label: "Mixed — healthy-ish",          value: "mixed",  weight: 13, tags: [] },
+      { label: "Mostly fruits, veg & water",   value: "clean",  weight: 21, tags: ["good_diet"] },
+      { label: "High dairy & sugar intake",    value: "dairy",  weight: 7,  tags: ["poor_diet"] }
+    ]
+  },
+  {
+    id: 'sleep_stress',
+    forQ: 4,
+    condition: tags => tags.has('low_routine') || tags.has('red') || tags.has('sensitive'),
+    question: "How is your sleep & stress lately?",
+    emoji: "😴",
+    options: [
+      { label: "Poor sleep, very stressed",        value: "bad",   weight: 5,  tags: ["stressed"] },
+      { label: "Average — some stress",           value: "avg",   weight: 12, tags: [] },
+      { label: "Pretty well-rested",              value: "good",  weight: 20, tags: ["rested"] },
+      { label: "Sleep great, low stress",         value: "great", weight: 25, tags: ["rested"] }
+    ]
+  },
+  {
+    id: 'sun_exposure',
+    forQ: 4,
+    condition: tags => tags.has('spots') || tags.has('dull') || tags.has('bright'),
+    question: "How much sun exposure do you get daily?",
+    emoji: "☀️",
+    options: [
+      { label: "Mostly indoors, minimal sun",  value: "indoor", weight: 18, tags: [] },
+      { label: "Some sun — 1–2 hours",        value: "some",   weight: 15, tags: ["sun"] },
+      { label: "Lots of outdoor time",         value: "lots",   weight: 7,  tags: ["sun_heavy"] },
+      { label: "I always wear SPF",            value: "spf",    weight: 24, tags: ["good_routine"] }
+    ]
+  },
+  {
+    id: 'products_q4',
+    forQ: 4,
+    condition: () => true, // default Q4
+    question: "What products do you currently use?",
+    emoji: "🧴",
+    options: [
+      { label: "Just face wash, nothing else", value: "basic",   weight: 8,  tags: ["low_routine"] },
+      { label: "Cleanser + moisturiser",       value: "basic2",  weight: 14, tags: [] },
+      { label: "Full routine with serum/SPF",  value: "full",    weight: 22, tags: ["good_routine"] },
+      { label: "Whatever I find at home",      value: "random",  weight: 6,  tags: ["low_routine"] }
+    ]
+  },
+  // Q5 — always event/occasion (great final hook)
+  {
+    id: 'event_stressed',
+    forQ: 5,
+    condition: tags => tags.has('stressed') || tags.has('poor_diet'),
+    question: "Is there an upcoming event you want to glow for?",
+    emoji: "🎉",
+    options: [
+      { label: "Yes — wedding very soon!",       value: "wed",   weight: 20, tags: ["event"] },
+      { label: "Yes — party / festival",         value: "party", weight: 16, tags: ["event"] },
+      { label: "A big occasion in 1–2 months",   value: "soon",  weight: 12, tags: [] },
+      { label: "No specific event right now",    value: "none",  weight: 8,  tags: [] }
+    ]
+  },
+  {
+    id: 'event_general',
+    forQ: 5,
+    condition: () => true, // default Q5
+    question: "Is there an upcoming event you want to glow for?",
+    emoji: "🎉",
+    options: [
+      { label: "Yes — wedding / sangeet soon!", value: "wed",   weight: 20, tags: ["event"] },
+      { label: "Yes — birthday / party",        value: "party", weight: 16, tags: ["event"] },
+      { label: "Festive season coming up",       value: "fest",  weight: 15, tags: ["event"] },
+      { label: "No specific event right now",   value: "none",  weight: 8,  tags: [] }
+    ]
+  }
+];
+
+// Collect all tags from answers so far
+function getAnswerTags() {
+  const tags = new Set();
+  answers.forEach(a => (a.tags || []).forEach(t => tags.add(t)));
+  if (skinToneData) {
+    const br = (skinToneData.r*299 + skinToneData.g*587 + skinToneData.b*114) / 1000;
+    if (br < 120) tags.add('dark_tone');
+  }
+  return tags;
+}
+
+// Summarise conversation for Claude prompt
+function buildConversationSummary() {
+  return answers.map((a, i) => {
+    const q = questions[i];
+    return `Q${i+1}: "${q?.question || ''}" → You said: "${a.label}"`;
+  }).join('\n');
+}
+
+// Topics already asked — passed to Claude to prevent repeats
+function getTopicsCovered() {
+  return questions.slice(0, answers.length).map((q, i) =>
+    `Q${i+1}: ${q?.question || ''}`
+  ).join('\n');
+}
+
+// ── Start quiz: load Q1 (fixed) then show ────────────────
+async function proceedToQuiz() {
+  show('loadq');
+  aiInsights = [];
+  conversationThread = [];
+  questions = [Q1_FIXED]; // only Q1 loaded — rest generated on demand
+  answers = [];
+  currentQ = 0;
+  renderQuestion();
+  show('quiz');
+}
+
+// ── Generate NEXT question after each answer ─────────────
+async function generateNextQuestion() {
+  const qNumber = currentQ + 1; // 1-indexed number of question to generate
+  const tags = getAnswerTags();
+  const summary = buildConversationSummary();
+  const covered = getTopicsCovered();
+  const toneInfo = skinToneData ? `Detected skin tone: ${getToneLabel(skinToneData.r,skinToneData.g,skinToneData.b)}.` : '';
+
+  // Show adapting screen with a smart message
+  document.getElementById('adapting-msg').textContent = buildAdaptMessage(answers[answers.length-1], qNumber);
+  show('loadnext');
+
+  const systemPrompt = `You are a real-time adaptive AI beauty consultant for a premium Indian salon.
+${toneInfo}
+
+You are asking question ${qNumber} of ${TOTAL_QUESTIONS} in a personalised skin assessment quiz.
+
+CONVERSATION SO FAR:
+${summary}
+
+TOPICS ALREADY COVERED (DO NOT repeat any of these):
+${covered}
+
+YOUR TASK: Generate question ${qNumber} that directly responds to what the customer just revealed. The question must feel like a human consultant who truly listened — not a generic form.
+
+STRICT RULES:
+1. NEVER ask about anything already covered above
+2. The question MUST logically follow from their latest answer
+3. Question ${qNumber <= 2 ? 'should still establish key skin facts' : qNumber <= 3 ? 'should probe deeper into their specific concern' : qNumber <= 4 ? 'should uncover lifestyle/routine factors' : 'should be the final hook — event/occasion or future goals'}
+4. Options must be specific to Indian women aged 22–45, conversational, relatable
+5. Weights: 5–25 (higher = better for glow score)
+6. 3–4 options only
+7. Question under 12 words
+
+Return ONLY valid JSON, no markdown, no explanation:
+{"question":"...","emoji":"emoji","options":[{"label":"...","value":"a","weight":20,"tags":["tag1"]}],"insight":"One sentence explaining WHY you're asking THIS based on their answer (e.g. Since you mentioned oily skin, I want to understand your diet)","reason":"2-3 word label e.g. Oily skin detected"}`;
+
+  // Pass full conversation as structured messages
+  const msgs = [];
+  for (let i = 0; i < answers.length; i++) {
+    if (questions[i]) msgs.push({ role: 'assistant', content: questions[i].question });
+    msgs.push({ role: 'user', content: answers[i].label });
+  }
+  msgs.push({ role: 'user', content: `Now ask me question ${qNumber}.` });
+
+  try {
+    const res = await callClaude(systemPrompt, msgs);
+
+    // Validate response has required fields
+    if (!res.question || !Array.isArray(res.options) || res.options.length < 2) {
+      throw new Error('Invalid response structure');
+    }
+
+    const newQ = {
+      question: res.question,
+      emoji: res.emoji || EMOJIS[currentQ] || '✨',
+      options: res.options
+    };
+    questions[currentQ] = newQ;
+
+    // Update engine panel
+    if (res.insight) {
+      aiInsights.push(res.insight);
+      document.getElementById('engine-insight').textContent = res.insight;
+      document.getElementById('engine-panel').style.display = 'block';
+      document.getElementById('persona-text').textContent = res.insight;
+      document.getElementById('persona-pill').style.display = 'inline-flex';
+    }
+    if (res.reason) {
+      const el = document.getElementById('engine-reason');
+      el.textContent = res.reason;
+      el.style.display = 'inline-block';
+    }
+
+  } catch(e) {
+    // Smart fallback: pick best branching question from decision tree
+    questions[currentQ] = getFallbackQuestion(qNumber, getAnswerTags());
+  }
+}
+
+// Pick the best fallback question for this question number based on tags
+function getFallbackQuestion(qNumber, tags) {
+  // Find all candidates for this question number
+  const candidates = FALLBACK_TREE.filter(node => node.forQ === qNumber);
+  // Pick first one whose condition matches — ordered from most specific to default
+  const match = candidates.find(node => node.condition(tags));
+  if (match) return { question: match.question, emoji: match.emoji, options: match.options };
+  // Ultimate fallback
+  return fallbackQuestions()[Math.min(qNumber-1, 4)];
+}
+
+function buildAdaptMessage(lastAnswer, nextQNum) {
+  if (!lastAnswer) return 'Personalising your next question…';
+  const lower = lastAnswer.label.toLowerCase();
+  const tags = getAnswerTags();
+  if (tags.has('acne'))        return 'Acne detected — digging deeper into your skin care…';
+  if (tags.has('dry'))         return 'Dry skin noted — tailoring for your specific needs…';
+  if (tags.has('oily'))        return 'Oily skin profile — personalising next question…';
+  if (tags.has('low_routine')) return 'Routine gaps found — adjusting quiz for you…';
+  if (tags.has('good_routine'))return 'Great habits! Exploring your advanced concerns…';
+  if (tags.has('stressed'))    return 'Stress noted — this changes our recommendations…';
+  if (tags.has('event'))       return 'Big event ahead! Tailoring for glow-prep…';
+  if (lower.includes('water')) return 'Hydration matters — following up on this…';
+  return `Personalising question ${nextQNum} based on your answer…`;
+}
+
+// ══════════════════════════════════════════════════════════
+//  CONVERSATION UI — live Q&A thread
+// ══════════════════════════════════════════════════════════
+function updateConversationUI() {
+  if (answers.length === 0) return;
+  const el = document.getElementById('conv-history');
+  el.style.display = 'block';
+  // Show last 2 Q&A pairs max (keeps it compact)
+  const start = Math.max(0, answers.length - 2);
+  el.innerHTML = answers.slice(start).map((a, i) => {
+    const qIdx = start + i;
+    const q = questions[qIdx];
+    return `
+      <div class="conv-bubble">
+        <span class="conv-icon">🤖</span>
+        <span class="conv-ai">${q ? q.question : ''}</span>
+      </div>
+      <div class="conv-bubble" style="flex-direction:row-reverse">
+        <span class="conv-icon">👤</span>
+        <span class="conv-you">${a.label}</span>
+      </div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+
+// ══════════════════════════════════════════════════════════
+//  QUIZ RENDER
+// ══════════════════════════════════════════════════════════
+function renderQuestion() {
+  const q = questions[currentQ];
+  if (!q) return;
+
+  // Show engine panel from Q2 onward
+  const insight = aiInsights[aiInsights.length - 1];
+  if (insight && currentQ > 0) {
+    document.getElementById('persona-text').textContent = insight;
+    document.getElementById('persona-pill').style.display = 'inline-flex';
+    document.getElementById('engine-insight').textContent = insight;
+    document.getElementById('engine-panel').style.display = 'block';
+  } else if (currentQ === 0) {
+    document.getElementById('persona-pill').style.display = 'none';
+    document.getElementById('engine-panel').style.display = 'none';
+    document.getElementById('conv-history').style.display = 'none';
+  }
+
+  const pct = (currentQ / TOTAL_QUESTIONS) * 100;
+  document.getElementById('q-label').textContent = `QUESTION ${currentQ + 1} OF ${TOTAL_QUESTIONS}`;
+  document.getElementById('q-pct').textContent = Math.round(pct) + '% done';
+  document.getElementById('prog').style.width = pct + '%';
+  document.getElementById('q-emoji').textContent = q.emoji || EMOJIS[currentQ] || '✨';
+  document.getElementById('q-text').textContent = q.question;
+
+  const optsEl = document.getElementById('q-opts');
+  optsEl.innerHTML = '';
+  q.options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.innerHTML = `<span style="width:28px;height:28px;border-radius:50%;background:#F0E8E8;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;transition:background .2s" class="dot-check"></span>${opt.label}`;
+    btn.onclick = () => selectAnswer(opt, btn);
+    optsEl.appendChild(btn);
+  });
+}
+
+async function selectAnswer(opt, btn) {
+  // Prevent double-tap
+  document.querySelectorAll('.opt').forEach(b => b.disabled = true);
+
+  // Visual feedback
+  btn.classList.add('sel');
+  btn.querySelector('.dot-check').style.background = 'linear-gradient(135deg,#E8B4B8,#C9A96E)';
+  btn.querySelector('.dot-check').style.color = '#fff';
+  btn.querySelector('.dot-check').textContent = '✓';
+
+  answers.push(opt);
+  currentQ++;
+
+  if (currentQ < TOTAL_QUESTIONS) {
+    // Always generate the next question fresh from conversation context
+    await generateNextQuestion();
+    updateConversationUI();
+    renderQuestion();
+    show('quiz');
+  } else {
+    updateConversationUI();
+    setTimeout(() => show('gate'), 400);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  GATE / UNLOCK
+// ══════════════════════════════════════════════════════════
+function unlockResult() {
+  const name = document.getElementById('g-name').value.trim();
+  const contact = document.getElementById('g-contact').value.trim();
+  if (!name) { showErr('Please enter your name'); return; }
+  if (!contact) { showErr('Please enter your phone or email'); return; }
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
+  const phoneOk = /^[6-9]\d{9}$/.test(contact.replace(/\s/g,''));
+  if (!emailOk && !phoneOk) { showErr('Enter a valid email or 10-digit phone number'); return; }
+  document.getElementById('g-err').style.display='none';
+  userName=name; userContact=contact;
+  const raw = answers.reduce((s,a) => s+(a.weight||10), 0);
+  glowScore = Math.round(25 + (raw / (questions.length*25))*75);
+  show('loadr');
+  fetchAIResult();
+}
+function showErr(msg) {
+  const e=document.getElementById('g-err');
+  e.textContent='⚠ '+msg; e.style.display='block';
+}
+
+// ══════════════════════════════════════════════════════════
+//  FETCH AI RESULT — uses full conversation context
+// ══════════════════════════════════════════════════════════
+async function fetchAIResult() {
+  const toneInfo = skinToneData ? `Skin tone: ${getToneLabel(skinToneData.r,skinToneData.g,skinToneData.b)}.` : '';
+  const qaContext = answers.map((a,i) => `Q${i+1}: "${questions[i]?.question}" → "${a.label}"`).join('\n');
+  const insightsCtx = aiInsights.length ? `\nAI personalization observations:\n${aiInsights.join('\n')}` : '';
+  const tagsCtx = [...getAnswerTags()].join(', ');
+
+  const systemPrompt = `You are a luxury Indian salon's AI beauty expert. Based on a customer's complete personalised quiz conversation, generate a highly specific result.
+
+IMPORTANT: The result must directly reference what they told you — NOT generic advice. Mention their specific skin type, concern, and lifestyle details.
+
+Return ONLY valid JSON (no markdown):
+{
+  "interpretation":{"label":"2-3 word status e.g. Radiance Seeker","message":"1 empathetic sentence max 20 words, mention their specific issue","color":"#hex warm tone"},
+  "service":{"icon":"emoji","name":"Treatment name 3-5 words","suggestion":"3-4 sentences: NAME their exact concern from the quiz, specific treatment benefit, sensory luxury detail, expected result timeline. Use second person. Must feel personal, not generic."},
+  "discount":{"headline":"Personalised offer headline","description":"1-sentence urgency referencing their concern","code":"6-char uppercase alphanumeric","expiry":"Valid 7 days · service name"}
+}`;
+
+  const msgs = buildConversationMessages();
+  msgs.push({ role: 'user', content: `My name is ${userName}. My Glow Score is ${glowScore}/100. ${toneInfo}\nProfile tags from my answers: ${tagsCtx}${insightsCtx}\n\nMy full quiz:\n${qaContext}\n\nPlease generate my personalised result based exactly on what I told you.` });
+
+  try {
+    const result = await callClaude(systemPrompt, msgs);
+    resultCache = result;
+    renderResult(result);
+  } catch(e) {
+    const fallback = {
+      interpretation:{label:glowScore>70?"Glowing Well!":glowScore>40?"On the Right Track":"Needs Urgent Care",message:glowScore>70?"Your skin is thriving — keep up this beautiful routine.":"You're close to your glow — a targeted treatment will unlock it.",color:glowScore>70?"#7BAE8A":glowScore>40?"#C9A96E":"#E07A5F"},
+      service:{icon:"✨",name:"Signature Glow Facial",suggestion:`${userName}, your skin profile tells a unique story. A deep-cleansing facial with vitamin-C brightening will transform your complexion. You'll feel the warm massage melt away dullness while our botanical serums restore your natural radiance. Most clients notice a visible glow within 48 hours.`},
+      discount:{headline:"20% Off Your First Treatment",description:"Book your Signature Glow Facial this week and save instantly.",code:"GLOW20",expiry:"Valid for 7 days · Signature Glow Facial only"}
+    };
+    resultCache=fallback;
+    renderResult(fallback);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  RENDER RESULT
+// ══════════════════════════════════════════════════════════
+function renderResult(data) {
+  const { interpretation:interp, service, discount } = data;
+  document.getElementById('r-hello').textContent = `HELLO, ${userName.split(' ')[0].toUpperCase()} 👋`;
+  const dash = 2*Math.PI*58;
+  setTimeout(() => {
+    document.getElementById('score-arc').style.strokeDashoffset = dash - (dash*glowScore/100);
+    let c=0;
+    const t = setInterval(() => {
+      c += Math.ceil(glowScore/60);
+      if(c>=glowScore){c=glowScore;clearInterval(t);}
+      document.getElementById('score-num').textContent=c;
+    },25);
+  },400);
+  document.getElementById('pulse-ring').style.background = `linear-gradient(135deg,${interp.color}80,${interp.color}40)`;
+  if (selfieUsed && skinToneData) {
+    const hex='#'+[skinToneData.r,skinToneData.g,skinToneData.b].map(v=>v.toString(16).padStart(2,'0')).join('');
+    const ind=document.getElementById('tone-indicator');
+    ind.style.background=hex; ind.style.display='block';
+    const note=document.getElementById('tone-note');
+    note.textContent=`✦ Personalised for ${getToneLabel(skinToneData.r,skinToneData.g,skinToneData.b)} skin tone`;
+    note.style.display='block';
+  }
+  document.getElementById('r-badge').textContent=interp.label;
+  document.getElementById('r-badge').style.cssText+=`;background:${interp.color}20;color:${interp.color}`;
+  document.getElementById('r-msg').textContent=interp.message;
+  document.getElementById('sug-icon').textContent=service.icon;
+  document.getElementById('sug-title').textContent=service.name;
+  document.getElementById('disc-title').textContent=discount.headline;
+  document.getElementById('disc-desc').textContent=discount.description;
+  document.getElementById('disc-code').textContent=discount.code;
+  document.getElementById('disc-expiry').textContent='⏰ '+discount.expiry;
+  document.getElementById('sp-name').textContent=userName.split(' ')[0]+"'s Glow Score";
+  document.getElementById('sp-score').textContent=glowScore;
+  document.getElementById('sp-label').textContent=interp.label;
+  document.getElementById('sp-service').textContent='Recommended: '+service.name;
+  const lb=addMeToLeaderboard(userName,glowScore);
+  renderLeaderboard(lb,glowScore);
+  show('result');
+  setTimeout(() => typewrite('sug-text', service.suggestion), 500);
+}
+
+// ══════════════════════════════════════════════════════════
+//  VIRAL SHARE
+// ══════════════════════════════════════════════════════════
+function buildShareText() {
+  const label = resultCache?.interpretation?.label || '';
+  const service = resultCache?.service?.name || 'Glow Facial';
+  return `✨ I just got my AI Glow Score: ${glowScore}/100 (${label})!\n🏆 I'm ranked on the Instant Glow Score leaderboard.\nMy AI recommended: ${service}\n\n💫 Take the quiz & beat my score → instantglowscore.com\n#InstantGlowScore #GlowUp #SkinCare`;
+}
+
+function shareWhatsApp() {
+  window.open(`https://wa.me/?text=${encodeURIComponent(buildShareText())}`, '_blank');
+}
+
+// ── COPY SCORE ──────────────────────────────────────────
+function copyScore() {
+  const text = buildShareText();
+  const btn = document.querySelector('.share-copy');
+  const confirm = document.getElementById('copy-confirm');
+
+  const doConfirm = () => {
+    if (btn) {
+      const orig = btn.innerHTML;
+      btn.innerHTML = '✅ Copied!';
+      btn.style.background = '#E8F8EF';
+      btn.style.borderColor = '#7BAE8A';
+      btn.style.color = '#2E7D52';
+      setTimeout(() => {
+        btn.innerHTML = orig;
+        btn.style.background = '';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }, 2500);
+    }
+    confirm.style.display = 'block';
+    setTimeout(() => confirm.style.display = 'none', 3000);
+  };
+
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(doConfirm).catch(() => fallbackCopy(text, doConfirm));
+  } else {
+    fallbackCopy(text, doConfirm);
+  }
+}
+
+function fallbackCopy(text, cb) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;left:-9999px;top:-9999px;opacity:0';
+  document.body.appendChild(ta);
+  ta.focus(); ta.select();
+  try { document.execCommand('copy'); cb(); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+// ── INSTAGRAM STORY ─────────────────────────────────────
+// Strategy:
+//  1. Draw a beautiful story card on a hidden <canvas> (1080×1920)
+//  2. Convert to PNG blob
+//  3. On mobile: try Web Share API with files (supported on Android/iOS)
+//     → This opens the native share sheet where user picks Instagram Stories
+//  4. Fallback: download the PNG + open instagram.com so user can upload manually
+//     Also show a helpful modal explaining the steps
+
+async function shareIG() {
+  const btn = document.querySelector('.share-ig');
+  if (btn) { btn.innerHTML = '⏳ Creating…'; btn.disabled = true; }
+
+  try {
+    const blob = await buildStoryImage();
+
+    // ── Mobile: Web Share API with files ──────────────────
+    if (navigator.canShare && navigator.canShare({ files: [new File([blob], 'glow.png', { type: 'image/png' })] })) {
+      const file = new File([blob], 'InstantGlowScore.png', { type: 'image/png' });
+      try {
+        await navigator.share({
+          files: [file],
+          title: 'My AI Glow Score',
+          text: buildShareText()
+        });
+        if (btn) { btn.innerHTML = '📸 Story'; btn.disabled = false; }
+        return;
+      } catch(e) {
+        if (e.name !== 'AbortError') {
+          // Share cancelled or failed — fall through to download method
+        } else {
+          if (btn) { btn.innerHTML = '📸 Story'; btn.disabled = false; }
+          return;
+        }
+      }
+    }
+
+    // ── Desktop / unsupported: Download + open Instagram ──
+    downloadBlob(blob, 'InstantGlowScore.png');
+    showIGModal();
+
+  } catch(e) {
+    console.error('Story error:', e);
+    showIGModal(true);
+  }
+
+  if (btn) { btn.innerHTML = '📸 Story'; btn.disabled = false; }
+}
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+function showIGModal(errorMode = false) {
+  // Remove any existing modal
+  const old = document.getElementById('ig-modal');
+  if (old) old.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'ig-modal';
+  modal.style.cssText = `
+    position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:99999;
+    display:flex;align-items:flex-end;justify-content:center;
+    padding:20px;animation:fadeInUp .3s ease both;
+    backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  `;
+  modal.innerHTML = `
+    <div style="background:#fff;border-radius:24px 24px 20px 20px;padding:28px 24px;width:100%;max-width:420px;text-align:center;font-family:var(--sans)">
+      <div style="font-size:40px;margin-bottom:12px">📸</div>
+      <h3 style="font-family:var(--serif);font-size:20px;color:#3D2B2B;margin-bottom:8px">
+        ${errorMode ? 'Open Instagram Manually' : 'Story image downloaded!'}
+      </h3>
+      <p style="font-size:14px;color:var(--muted);line-height:1.6;margin-bottom:20px">
+        ${errorMode
+          ? 'Your story card couldn\'t be shared directly. Follow these steps:'
+          : 'Your beautiful story card is saved. Now follow these steps:'}
+      </p>
+      <div style="background:var(--blush);border-radius:16px;padding:16px;text-align:left;margin-bottom:20px">
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+          <span style="font-size:18px;flex-shrink:0">1️⃣</span>
+          <span style="font-size:13px;color:var(--warm);line-height:1.5">Open <strong>Instagram</strong> on your phone</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+          <span style="font-size:18px;flex-shrink:0">2️⃣</span>
+          <span style="font-size:13px;color:var(--warm);line-height:1.5">Tap <strong>Your Story</strong> → <strong>+</strong> or swipe right</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start;margin-bottom:10px">
+          <span style="font-size:18px;flex-shrink:0">3️⃣</span>
+          <span style="font-size:13px;color:var(--warm);line-height:1.5">Select <strong>InstantGlowScore.png</strong> from your gallery</span>
+        </div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <span style="font-size:18px;flex-shrink:0">4️⃣</span>
+          <span style="font-size:13px;color:var(--warm);line-height:1.5">Post & tag <strong>@instantglowscore</strong> ✨</span>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button onclick="window.open('https://www.instagram.com','_blank');document.getElementById('ig-modal').remove()"
+          style="background:linear-gradient(135deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff;border:none;border-radius:100px;padding:14px 24px;font-family:var(--sans);font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;width:100%">
+          📸 Open Instagram
+        </button>
+        <button onclick="document.getElementById('ig-modal').remove()"
+          style="background:none;border:1.5px solid var(--soft);color:var(--muted);border-radius:100px;padding:12px 24px;font-family:var(--sans);font-size:14px;cursor:pointer;width:100%">
+          Close
+        </button>
+      </div>
+    </div>
+  `;
+  modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+  document.body.appendChild(modal);
+}
+
+// ── BUILD STORY CANVAS (1080 × 1920) ─────────────────────
+function buildStoryImage() {
+  return new Promise((resolve, reject) => {
+    const W = 1080, H = 1920;
+    const canvas = document.createElement('canvas');
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+
+    // ── Background gradient ──
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0,   '#FDF2F4');
+    bg.addColorStop(0.4, '#FFF8F0');
+    bg.addColorStop(1,   '#FDF0F8');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // ── Decorative blobs ──
+    const blob1 = ctx.createRadialGradient(200, 200, 0, 200, 200, 500);
+    blob1.addColorStop(0, 'rgba(232,180,184,0.35)');
+    blob1.addColorStop(1, 'rgba(232,180,184,0)');
+    ctx.fillStyle = blob1; ctx.fillRect(0, 0, W, H);
+
+    const blob2 = ctx.createRadialGradient(W-150, H-200, 0, W-150, H-200, 600);
+    blob2.addColorStop(0, 'rgba(201,169,110,0.25)');
+    blob2.addColorStop(1, 'rgba(201,169,110,0)');
+    ctx.fillStyle = blob2; ctx.fillRect(0, 0, W, H);
+
+    // ── Decorative dots pattern ──
+    ctx.fillStyle = 'rgba(201,169,110,0.08)';
+    for (let x=80; x<W; x+=90) {
+      for (let y=80; y<H; y+=90) {
+        ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2); ctx.fill();
+      }
+    }
+
+    // ── Top header band ──
+    const headerGrad = ctx.createLinearGradient(0, 0, W, 0);
+    headerGrad.addColorStop(0, '#E8B4B8');
+    headerGrad.addColorStop(1, '#C9A96E');
+    ctx.fillStyle = headerGrad;
+    roundRect(ctx, 60, 100, W-120, 130, 36);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 42px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('✨ INSTANT GLOW SCORE', W/2, 180);
+
+    // ── Score circle ──
+    const cx = W/2, cy = 620, r = 240;
+
+    // Outer glow ring
+    const glowGrad = ctx.createRadialGradient(cx, cy, r-30, cx, cy, r+60);
+    glowGrad.addColorStop(0, 'rgba(201,169,110,0.18)');
+    glowGrad.addColorStop(1, 'rgba(201,169,110,0)');
+    ctx.fillStyle = glowGrad;
+    ctx.beginPath(); ctx.arc(cx, cy, r+60, 0, Math.PI*2); ctx.fill();
+
+    // White circle background
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(160,100,100,0.15)';
+    ctx.shadowBlur = 60;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Track ring
+    ctx.strokeStyle = '#F0E8E8';
+    ctx.lineWidth = 28;
+    ctx.beginPath(); ctx.arc(cx, cy, r-20, -Math.PI/2, Math.PI*1.5); ctx.stroke();
+
+    // Score arc
+    const scoreGrad = ctx.createLinearGradient(cx-r, cy, cx+r, cy);
+    scoreGrad.addColorStop(0, '#E8B4B8');
+    scoreGrad.addColorStop(1, '#C9A96E');
+    ctx.strokeStyle = scoreGrad;
+    ctx.lineWidth = 28;
+    ctx.lineCap = 'round';
+    const angle = (glowScore / 100) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(cx, cy, r-20, -Math.PI/2, -Math.PI/2 + angle); ctx.stroke();
+
+    // Score number
+    ctx.fillStyle = '#3D2B2B';
+    ctx.font = `bold 200px Georgia,"Times New Roman",serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(glowScore, cx, cy - 20);
+
+    // /100 label
+    ctx.fillStyle = '#A08C8C';
+    ctx.font = `500 52px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.fillText('/100 AI Glow Score', cx, cy + 90);
+    ctx.textBaseline = 'alphabetic';
+
+    // ── Name ──
+    const firstName = userName ? userName.split(' ')[0] : 'You';
+    ctx.fillStyle = '#5A3E3E';
+    ctx.font = `600 58px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`Hello, ${firstName}! 👋`, W/2, 940);
+
+    // ── Status badge ──
+    const label = resultCache?.interpretation?.label || 'Glow Score';
+    const badgeW = Math.min(ctx.measureText(label).width + 100, 600);
+    const badgeX = W/2 - badgeW/2;
+    const badgeGrad = ctx.createLinearGradient(badgeX, 0, badgeX+badgeW, 0);
+    badgeGrad.addColorStop(0, '#E8B4B8');
+    badgeGrad.addColorStop(1, '#C9A96E');
+    ctx.fillStyle = badgeGrad;
+    roundRect(ctx, badgeX, 975, badgeW, 80, 40);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = `700 40px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(label, W/2, 1028);
+
+    // ── Service recommendation card ──
+    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.shadowColor = 'rgba(160,100,100,0.1)';
+    ctx.shadowBlur = 40;
+    roundRect(ctx, 60, 1110, W-120, 360, 36);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Card accent top bar
+    const cardGrad = ctx.createLinearGradient(60, 1110, W-60, 1110);
+    cardGrad.addColorStop(0, '#E8B4B8');
+    cardGrad.addColorStop(1, '#C9A96E');
+    ctx.fillStyle = cardGrad;
+    roundRectTop(ctx, 60, 1110, W-120, 12, 36);
+    ctx.fill();
+
+    const serviceIcon = resultCache?.service?.icon || '✨';
+    const serviceName = resultCache?.service?.name || 'Signature Glow Facial';
+
+    ctx.fillStyle = '#A08C8C';
+    ctx.font = `700 34px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('✦ AI RECOMMENDED FOR YOU', W/2, 1190);
+
+    ctx.font = `500 52px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.fillText(serviceIcon, W/2, 1270);
+
+    ctx.fillStyle = '#3D2B2B';
+    ctx.font = `500 52px Georgia,"Times New Roman",serif`;
+    ctx.fillText(serviceName, W/2, 1340);
+
+    // Discount code pill
+    const code = resultCache?.discount?.code || 'GLOW20';
+    ctx.fillStyle = 'rgba(201,169,110,0.15)';
+    roundRect(ctx, W/2-220, 1380, 440, 72, 36);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(201,169,110,0.4)';
+    ctx.lineWidth = 2;
+    roundRect(ctx, W/2-220, 1380, 440, 72, 36);
+    ctx.stroke();
+
+    ctx.fillStyle = '#C9A96E';
+    ctx.font = `700 34px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`USE CODE: ${code}`, W/2, 1428);
+
+    // ── Hashtags ──
+    ctx.fillStyle = '#C4AAAA';
+    ctx.font = `500 38px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('#InstantGlowScore  #GlowUp  #SkinCare', W/2, 1570);
+
+    // ── CTA banner ──
+    const ctaGrad = ctx.createLinearGradient(0, 0, W, 0);
+    ctaGrad.addColorStop(0, '#E8B4B8');
+    ctaGrad.addColorStop(1, '#C9A96E');
+    ctx.fillStyle = ctaGrad;
+    roundRect(ctx, 60, 1640, W-120, 150, 36);
+    ctx.fill();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = `700 46px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Can you beat my score? 💫', W/2, 1700);
+    ctx.font = `500 38px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.fillText('instantglowscore.com', W/2, 1755);
+
+    // ── Footer ──
+    ctx.fillStyle = '#C4AAAA';
+    ctx.font = `400 32px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Made with ✨ AI · Instant Glow Score', W/2, 1860);
+
+    canvas.toBlob(blob => {
+      if (blob) resolve(blob);
+      else reject(new Error('Canvas toBlob failed'));
+    }, 'image/png', 1.0);
+  });
+}
+
+// Helper: rounded rect
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+// Helper: rounded top only (for card accent bar)
+function roundRectTop(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h);
+  ctx.lineTo(x, y+h);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+// ══════════════════════════════════════════════════════════
+//  CONFETTI
+// ══════════════════════════════════════════════════════════
+function launchConfetti() {
+  const colors=['#E8B4B8','#C9A96E','#FFD700','#FF8E53','#7BAE8A','#9B59B6'];
+  for(let i=0;i<30;i++) {
+    setTimeout(()=>{
+      const el=document.createElement('div');
+      el.className='confetti-piece';
+      el.style.cssText=`left:${Math.random()*100}vw;top:${Math.random()*30+10}vh;background:${colors[Math.floor(Math.random()*colors.length)]};animation-delay:${Math.random()*.5}s;animation-duration:${.8+Math.random()*.8}s;transform:rotate(${Math.random()*360}deg);width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;`;
+      document.body.appendChild(el);
+      setTimeout(()=>el.remove(),2000);
+    },i*40);
+  }
+}
+
+// ══════════════════════════════════════════════════════════
+//  TYPEWRITER
+// ══════════════════════════════════════════════════════════
+function typewrite(elId, text) {
+  const el=document.getElementById(elId);
+  el.innerHTML='';
+  if(typewriterTimer) clearInterval(typewriterTimer);
+  let i=0;
+  const cursor=document.createElement('span'); cursor.className='cursor'; el.appendChild(cursor);
+  typewriterTimer=setInterval(()=>{
+    if(i>=text.length){clearInterval(typewriterTimer);cursor.remove();return;}
+    cursor.before(document.createTextNode(text[i])); i++;
+  },22);
+}
+
+// ══════════════════════════════════════════════════════════
+//  FALLBACK QUESTIONS (when API unavailable)
+// ══════════════════════════════════════════════════════════
+function fallbackQuestions() {
+  return [
+    {question:"How does your skin feel by midday?",emoji:"🌞",options:[{label:"Tight & dry",value:"a",weight:8},{label:"Oily & shiny",value:"b",weight:10},{label:"Perfectly balanced",value:"c",weight:18},{label:"Patchy & irritated",value:"d",weight:12}]},
+    {question:"Your biggest skin concern right now?",emoji:"🔍",options:[{label:"Pigmentation & dark spots",value:"a",weight:10},{label:"Acne & breakouts",value:"b",weight:8},{label:"Dullness & uneven tone",value:"c",weight:12},{label:"Dryness & flakiness",value:"d",weight:9}]},
+    {question:"How often do you drink water daily?",emoji:"💧",options:[{label:"Less than 4 glasses",value:"a",weight:5},{label:"4–6 glasses",value:"b",weight:12},{label:"6–8 glasses",value:"c",weight:18},{label:"8+ glasses",value:"d",weight:22}]},
+    {question:"How consistent is your nighttime routine?",emoji:"🌙",options:[{label:"I skip it often",value:"a",weight:5},{label:"2–3 times a week",value:"b",weight:12},{label:"Almost every night",value:"c",weight:20},{label:"Every single night",value:"d",weight:25}]},
+    {question:"Any special event coming up?",emoji:"🎉",options:[{label:"Yes — wedding / party soon!",value:"a",weight:15},{label:"In a few months",value:"b",weight:10},{label:"No plans right now",value:"c",weight:8}]}
+  ];
+}
+
+// ══════════════════════════════════════════════════════════
+//  RETAKE
+// ══════════════════════════════════════════════════════════
+function retake() {
+  questions=[Q1_FIXED]; answers=[]; currentQ=0;
+  userName=''; userContact=''; glowScore=0;
+  skinToneData=null; selfieUsed=false; aiInsights=[]; resultCache=null;
+  conversationThread=[];
+  document.getElementById('g-name').value='';
+  document.getElementById('g-contact').value='';
+  document.getElementById('file-inp').value='';
+  document.getElementById('selfie-placeholder').style.display='block';
+  document.getElementById('selfie-canvas').style.display='none';
+  document.getElementById('tone-result').style.display='none';
+  document.getElementById('selfie-next').style.display='none';
+  document.getElementById('conv-history').style.display='none';
+  document.getElementById('engine-panel').style.display='none';
+  document.getElementById('persona-pill').style.display='none';
+  renderLandingLeaderboard();
+  show('landing');
+}
+
+// ══════════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════════
+renderLandingLeaderboard();
+</script>
+</body>
+</html>
